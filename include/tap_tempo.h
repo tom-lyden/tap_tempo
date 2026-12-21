@@ -43,15 +43,16 @@ typedef struct
 
 typedef struct
 {
-	uint32_t min_interval_ticks;
-	uint32_t max_interval_ticks;
 	uint32_t reset_interval_ticks;
 	uint8_t duty_cycle_percentage;
 
 	timer_t indicator_timer;
 	tap_tempo_set_indicator_t* set_indicator;
+	uint32_t current_tempo;
 	uint32_t high_duration_ticks;
 	uint32_t low_duration_ticks;
+	uint32_t tick_remainder;
+	uint32_t remainder_accumulator;
 	uint32_t tick_frequency_hz;
 	tap_tempo_indicator_state_t indicator_state;
 	tap_tempo_on_new_tempo_t* on_new_tempo;
