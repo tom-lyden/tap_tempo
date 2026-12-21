@@ -33,7 +33,7 @@ bool Button_Init(button_t* button, const button_cfg_t* cfg)
 
 	gpio_pupd_t pupd = cfg->active_level == BUTTON_ACTIVE_LOW ? GPIO_PUPD_PULLUP : GPIO_PUPD_PULLDOWN;
 	
-	gpio_config_t gpio_input_init =
+	gpio_cfg_t gpio_input_init =
 	{
 		.mode = GPIO_MODE_INPUT,
 		.pupd = pupd,

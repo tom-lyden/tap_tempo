@@ -11,9 +11,9 @@
 
 static void set_durations(tap_tempo_t* tap_tempo, uint32_t tempo);
 static void start_indicator_phase(tap_tempo_t* tap_tempo);
-static inline uint32_t tempo_to_period_ticks(const tap_tempo_t* tap_tempo);
-static inline uint32_t tempo_to_tick_remainder(const tap_tempo_t* tap_tempo);
-static inline uint8_t period_ticks_to_tempo(const tap_tempo_t* tap_tempo, uint32_t period_ticks);
+static inline uint32_t tempo_to_period_ticks(uint32_t tick_freq_hz, uint8_t tempo_bpm);
+static inline uint32_t tempo_to_tick_remainder(uint32_t tick_freq_hz, uint8_t tempo_bpm);
+static inline uint8_t period_ticks_to_tempo(uint32_t tick_freq_hz, uint32_t period_ticks);
 
 void TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg)
 {
@@ -29,8 +29,10 @@ void TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg)
 	CQueue_Init(&tap_tempo->interval_queue, tap_tempo->interval_buffer, TAP_TEMPO_INTERVAL_BUFFER_CAPACITY);
 
 	tap_tempo->tick_frequency_hz = cfg->tick_frequency_hz;
-	
-	tap_tempo->reset_interval_ticks = MIN_TO_SEC * tap_tempo->tick_frequency_hz * (TAP_TEMPO_MAX_BPM + TAP_TEMPO_MIN_BPM) / (TAP_TEMPO_MAX_BPM * TAP_TEMPO_MIN_BPM);
+
+	uint32_t min_period_ticks = tempo_to_period_ticks(tap_tempo->tick_frequency_hz, TAP_TEMPO_MAX_BPM);
+	uint32_t max_period_ticks = tempo_to_period_ticks(tap_tempo->tick_frequency_hz, TAP_TEMPO_MIN_BPM);
+	tap_tempo->reset_interval_ticks = min_period_ticks + max_period_ticks;
 	
 	tap_tempo->duty_cycle_percentage = CLAMP(cfg->duty_cycle_percentage, TAP_TEMPO_MIN_DUTY_CYCLE, TAP_TEMPO_MAX_DUTY_CYCLE);
 
@@ -105,7 +107,7 @@ void TapTempo_ButtonPress(void* ctx)
 		return;
 
 	uint32_t period_ticks = tap_tempo->interval_tick_sum / num_intervals;
-	uint32_t new_tempo = period_ticks_to_tempo(tap_tempo, period_ticks);
+	uint32_t new_tempo = period_ticks_to_tempo(tap_tempo->tick_frequency_hz, period_ticks);
 	set_durations(tap_tempo, new_tempo);
 
 	tap_tempo->indicator_state = TAP_TEMPO_INDICATOR_STATE_HIGH;
@@ -122,16 +124,16 @@ void TapTempo_ButtonRelease(void* ctx)
 static void set_durations(tap_tempo_t* tap_tempo, uint32_t tempo)
 {
 	tap_tempo->current_tempo = CLAMP(tempo, TAP_TEMPO_MIN_BPM, TAP_TEMPO_MAX_BPM);
-	uint32_t period_ticks = tempo_to_period_ticks(tap_tempo);
+	uint32_t period_ticks = tempo_to_period_ticks(tap_tempo->tick_frequency_hz, tap_tempo->current_tempo);
 	
-	tap_tempo->tick_remainder = tempo_to_tick_remainder(tap_tempo);
+	tap_tempo->tick_remainder = tempo_to_tick_remainder(tap_tempo->tick_frequency_hz, tap_tempo->current_tempo);
 	tap_tempo->remainder_accumulator = 0U;
 	tap_tempo->high_duration_ticks = PERCENTAGE(period_ticks, tap_tempo->duty_cycle_percentage);
 	tap_tempo->low_duration_ticks = period_ticks - tap_tempo->high_duration_ticks;
 	
 	if (tap_tempo->on_new_tempo != NULL)
 	{
-		tap_tempo->on_new_tempo(tap_tempo->on_new_tempo_ctx, tempo);
+		tap_tempo->on_new_tempo(tap_tempo->on_new_tempo_ctx, tap_tempo->current_tempo);
 	}
 }
 
@@ -155,17 +157,17 @@ static void start_indicator_phase(tap_tempo_t* tap_tempo)
 	Timer_Start(&tap_tempo->indicator_timer, duration_ticks);
 }
 
-static inline uint32_t tempo_to_period_ticks(const tap_tempo_t* tap_tempo)
+static inline uint32_t tempo_to_period_ticks(uint32_t tick_freq_hz, uint8_t tempo_bpm)
 {
-	return MIN_TO_SEC * tap_tempo->tick_frequency_hz / tap_tempo->current_tempo;
+	return MIN_TO_SEC * tick_freq_hz / tempo_bpm;
 }
 
-static inline uint32_t tempo_to_tick_remainder(const tap_tempo_t* tap_tempo)
+static inline uint32_t tempo_to_tick_remainder(uint32_t tick_freq_hz, uint8_t tempo_bpm)
 {
-	return (MIN_TO_SEC * tap_tempo->tick_frequency_hz) % tap_tempo->current_tempo;
+	return (MIN_TO_SEC * tick_freq_hz) % tempo_bpm;
 }
 
-static inline uint8_t period_ticks_to_tempo(const tap_tempo_t* tap_tempo, uint32_t period_ticks)
+static inline uint8_t period_ticks_to_tempo(uint32_t tick_freq_hz, uint32_t period_ticks)
 {
-	return MIN_TO_SEC * tap_tempo->tick_frequency_hz / period_ticks;
+	return MIN_TO_SEC * tick_freq_hz / period_ticks;
 }

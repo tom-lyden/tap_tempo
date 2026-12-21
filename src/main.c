@@ -20,19 +20,19 @@ static void reverse_str(char* str);
 
 int main(void)
 {
-	if (Ticks_Init(TICK_FREQUENCY_HZ) != true)
+	if (Ticks_Init(TICKS_CLK_SRC_HSE, TICK_FREQUENCY_HZ) != true)
 	{
 		while (1);
 	}
 
-	gpio_config_t gpio_output_init =
+	gpio_cfg_t gpio_output_init =
 	{
 		.mode = GPIO_MODE_OUTPUT,
 	};
 
 	GPIO_Init(LED_GPIO_PORT, LED_PIN, &gpio_output_init);
 
-	gpio_config_t gpio_input_init =
+	gpio_cfg_t gpio_input_init =
 	{
 		.mode = GPIO_MODE_INPUT,
 		.pupd = GPIO_PUPD_PULLDOWN,
