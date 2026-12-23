@@ -40,7 +40,7 @@ The LED starts at 120 BPM. Tap the button three times to establish a new tempo f
 
 Intervals outside the supported tempo range produce an output clamped to 20–240 BPM.
 
-After approximately 4.5 seconds without a new press following release, the tap history resets. The LED continues at the previously selected tempo while a new sequence is collected.
+After approximately 3.6 seconds without a new press following release, the tap history resets. The LED continues at the previously selected tempo while a new sequence is collected.
 
 ### Design
 
@@ -50,7 +50,7 @@ A 1 kHz SysTick counter supplies software timers for button debounce, LED timing
 
 The OLED driver uses two framebuffers and submits dirty pages through the HAL’s queued, interrupt-driven I2C interface. The text renderer writes pixels through a callback, keeping font rendering separate from the display driver.
 
-Hardware access is provided by the separately developed [STM32F401RE HAL](https://github.com/tom-lyden/f401_re_hal), fetched by CMake at version `v0.1.1`.
+Hardware access is provided by the separately developed [STM32F401RE HAL](https://github.com/tom-lyden/f401_re_hal), fetched by CMake at version `v0.1.2`.
 
 ### Project layout
 

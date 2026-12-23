@@ -2,8 +2,8 @@
 // Created by tomly on 23/12/2026.
 //
 
-#ifndef TAP_TEMPO_TAP_TEMPO_INPUT_H
-#define TAP_TEMPO_TAP_TEMPO_INPUT_H
+#ifndef TAP_TEMPO_INPUT_H
+#define TAP_TEMPO_INPUT_H
 
 #include <button.h>
 #include <cqueue.h>
@@ -12,13 +12,13 @@
 #define TAP_TEMPO_INTERVAL_BUFFER_CAPACITY (2)
 #define TAP_TEMPO_MIN_INTERVALS_FOR_TEMPO (2)
 
-typedef void on_new_tempo_func_t(void*, uint32_t);
+typedef void on_new_tempo_func_t(void*, uint16_t);
 
 typedef struct
 {
 	get_ticks_t* get_ticks;
 	uint32_t tick_frequency_hz;
-	uint32_t ticks_to_reset;
+	uint32_t reset_interval_ticks;
 	on_new_tempo_func_t* on_new_tempo;
 	void* on_new_tempo_arg;
 } tap_tempo_input_cfg_t;
@@ -44,8 +44,8 @@ typedef struct
 	void* on_new_tempo_arg;
 } tap_tempo_input_t;
 
-bool TapTempo_InputInit(tap_tempo_input_t* input, tap_tempo_input_cfg_t* cfg);
+bool TapTempo_InputInit(tap_tempo_input_t* input, const tap_tempo_input_cfg_t* cfg);
 
 void TapTempo_InputUpdate(tap_tempo_input_t* input);
 
-#endif // TAP_TEMPO_TAP_TEMPO_INPUT_H
+#endif // TAP_TEMPO_INPUT_H

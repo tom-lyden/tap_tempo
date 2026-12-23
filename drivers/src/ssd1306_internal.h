@@ -2,8 +2,8 @@
 // Created by tomly on 13/10/2026.
 //
 
-#ifndef I2C_TEST_SSD1306_INTERNAL_H
-#define I2C_TEST_SSD1306_INTERNAL_H
+#ifndef SSD1306_INTERNAL_H
+#define SSD1306_INTERNAL_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -36,4 +36,4 @@
 
 #define SSD1306_PAGE_HEADER_PAGE_START_INDEX (1)
 
-#endif // I2C_TEST_SSD1306_INTERNAL_H
+#endif // SSD1306_INTERNAL_H

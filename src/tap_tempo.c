@@ -8,7 +8,9 @@
 #include <tap_tempo_indicator.h>
 #include <tap_tempo_input.h>
 
-static void on_new_tempo(void* ctx, uint32_t tempo);
+#define RESET_INTERVAL_TICKS(freq) (12 * (freq) * (MIN_TO_SEC) / ((TAP_TEMPO_MIN_BPM) * 10)) // 120% of max period time
+
+static void on_new_tempo(void* ctx, uint16_t tempo);
 
 bool TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg)
 {
@@ -21,13 +23,13 @@ bool TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg)
 	
 	TapTempo_IndicatorInit(&tap_tempo->indicator, &tap_tempo_indicator_cfg);
 	
-	uint32_t ticks_to_reset = 12 * MIN_TO_SEC * cfg->tick_frequency_hz / TAP_TEMPO_MIN_BPM / 10;
+	uint32_t ticks_to_reset = RESET_INTERVAL_TICKS(cfg->tick_frequency_hz);
 	
 	tap_tempo_input_cfg_t tap_tempo_input_cfg = 
 	{
 		.get_ticks = cfg->get_ticks,
 		.tick_frequency_hz = cfg->tick_frequency_hz,
-		.ticks_to_reset = ticks_to_reset,
+		.reset_interval_ticks = ticks_to_reset,
 		.on_new_tempo = on_new_tempo,
 		.on_new_tempo_arg = tap_tempo
 	};
@@ -51,12 +53,12 @@ void TapTempo_Update(tap_tempo_t* tap_tempo)
 	TapTempo_DisplayUpdate(&tap_tempo->display);
 }
 
-static void on_new_tempo(void* ctx, uint32_t tempo)
+static void on_new_tempo(void* ctx, uint16_t tempo)
 {
 	tap_tempo_t* tap_tempo = (tap_tempo_t*)ctx;
 	
-	uint32_t current_tempo = CLAMP(tempo, TAP_TEMPO_MIN_BPM, TAP_TEMPO_MAX_BPM);
+	uint16_t current_tempo = CLAMP(tempo, TAP_TEMPO_MIN_BPM, TAP_TEMPO_MAX_BPM);
 	
-	TapTempo_DisplaySet(&tap_tempo->display, current_tempo);
 	TapTempo_IndicatorSet(&tap_tempo->indicator, current_tempo);
+	TapTempo_DisplaySet(&tap_tempo->display, current_tempo);
 }

@@ -20,14 +20,12 @@
 #define TAP_TEMPO_MAX_DUTY_CYCLE (99)
 #define TAP_TEMPO_DEFAULT_DUTY_CYCLE (50)
 
-typedef void tap_tempo_on_new_tempo_t(void* ctx, uint8_t new_tempo);
-
 typedef struct
 {
 	get_ticks_t* get_ticks;
 	uint32_t tick_frequency_hz;
 	uint8_t duty_cycle_percentage;
-	uint8_t initial_tempo;
+	uint16_t initial_tempo;
 } tap_tempo_cfg_t;
 
 typedef struct
@@ -38,7 +36,6 @@ typedef struct
 } tap_tempo_t;
 
 bool TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg);
-void TapTempo_Start(tap_tempo_t* tap_tempo);
 void TapTempo_Update(tap_tempo_t* tap_tempo);
 
 #endif // TAP_TEMPO_H

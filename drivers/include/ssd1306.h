@@ -2,8 +2,8 @@
 // Created by tomly on 13/10/2026.
 //
 
-#ifndef I2C_TEST_SSD1306_H
-#define I2C_TEST_SSD1306_H
+#ifndef SSD1306_H
+#define SSD1306_H
 
 #include <i2c.h>
 #include <stdbool.h>
@@ -61,4 +61,4 @@ void SSD1306_SetAllPixels(ssd1306_t* ctrl, bool value);
 void SSD1306_Draw(ssd1306_t* ctrl);
 void SSD1306_Update(ssd1306_t* ctrl);
 
-#endif // I2C_TEST_SSD1306_H
+#endif // SSD1306_H

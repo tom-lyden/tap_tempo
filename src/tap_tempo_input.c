@@ -10,11 +10,10 @@
 
 #define DEBOUNCE_MSEC (10)
 
-static void input_button_release(void* ctx);
 static void input_button_press(void* ctx);
-static inline uint32_t period_ticks_to_tempo(uint32_t tick_freq_hz, uint32_t period_ticks);
+static void input_button_release(void* ctx);
 
-bool TapTempo_InputInit(tap_tempo_input_t* input, tap_tempo_input_cfg_t* cfg)
+bool TapTempo_InputInit(tap_tempo_input_t* input, const tap_tempo_input_cfg_t* cfg)
 {
 	button_cfg_t button_cfg =
 	{
@@ -29,7 +28,7 @@ bool TapTempo_InputInit(tap_tempo_input_t* input, tap_tempo_input_cfg_t* cfg)
 	
 	input->get_ticks = cfg->get_ticks;
 	input->tick_frequency_hz = cfg->tick_frequency_hz;
-	input->reset_interval_ticks = cfg->ticks_to_reset;
+	input->reset_interval_ticks = cfg->reset_interval_ticks;
 
 	input->interval_tick_sum = 0;
 	input->previous_tap_ticks = 0;
@@ -41,13 +40,6 @@ bool TapTempo_InputInit(tap_tempo_input_t* input, tap_tempo_input_cfg_t* cfg)
 	CQueue_Init(&input->interval_queue, input->interval_buffer, TAP_TEMPO_INTERVAL_BUFFER_CAPACITY);
 	
 	Timer_Init(&input->input_reset_timer, cfg->get_ticks);
-
-	gpio_cfg_t gpio_output_init =
-	{
-		.mode = GPIO_MODE_OUTPUT,
-	};
-	
-	GPIO_Init(LED_GPIO_PORT, LED_PIN, &gpio_output_init);
 	
 	return Button_Init(&input->button, &button_cfg);
 }
@@ -67,15 +59,13 @@ void TapTempo_InputUpdate(tap_tempo_input_t* input)
 	}
 }
 
-void input_button_press(void* ctx)
+static void input_button_press(void* ctx)
 {
 	tap_tempo_input_t* input = (tap_tempo_input_t*)ctx;
 	
-	GPIO_Write(LED_GPIO_PORT, LED_PIN, GPIO_STATE_HIGH);
-	
 	Timer_Stop(&input->input_reset_timer);
 
-	uint32_t current_ticks = Ticks_GetTick();
+	uint32_t current_ticks = input->get_ticks();
 
 	if (!input->has_previous_tap)
 	{
@@ -105,22 +95,15 @@ void input_button_press(void* ctx)
 	if (num_intervals < TAP_TEMPO_MIN_INTERVALS_FOR_TEMPO)
 		return;
 
-	uint32_t period_ticks = input->interval_tick_sum / num_intervals;
-	uint32_t new_tempo = period_ticks_to_tempo(input->tick_frequency_hz, period_ticks);
+	uint32_t numerator = MIN_TO_SEC * input->tick_frequency_hz * num_intervals;
+	uint32_t new_tempo = (numerator + (input->interval_tick_sum >> 1)) / input->interval_tick_sum; // Rounding to nearest
 	
 	input->on_new_tempo(input->on_new_tempo_arg, new_tempo);
 }
 
-void input_button_release(void* ctx)
+static void input_button_release(void* ctx)
 {
 	tap_tempo_input_t* input = (tap_tempo_input_t*)ctx;
 	
-	GPIO_Write(LED_GPIO_PORT, LED_PIN, GPIO_STATE_LOW);
-	
 	Timer_Start(&input->input_reset_timer, input->reset_interval_ticks);
-}
-
-static inline uint32_t period_ticks_to_tempo(uint32_t tick_freq_hz, uint32_t period_ticks)
-{
-	return MIN_TO_SEC * tick_freq_hz / period_ticks;
 }

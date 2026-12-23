@@ -11,7 +11,6 @@ int main(void)
 		while (1);
 	}
 
-	tap_tempo_t tap_tempo;
 	tap_tempo_cfg_t tap_tempo_cfg =
 	{
 		.get_ticks             = Ticks_GetTick,
@@ -20,7 +19,12 @@ int main(void)
 		.initial_tempo         = TAP_TEMPO_DEFAULT_BPM
 	};
 
-	TapTempo_Init(&tap_tempo, &tap_tempo_cfg);
+	static tap_tempo_t tap_tempo;
+	
+	if (!TapTempo_Init(&tap_tempo, &tap_tempo_cfg))
+	{
+		while (1);
+	}
 
 	while (1)
 	{
