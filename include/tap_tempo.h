@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <timer.h>
 #include <stdbool.h>
+#include <tap_tempo_display.h>
 #include <tap_tempo_indicator.h>
 
 #define TAP_TEMPO_MIN_BPM (20)
@@ -30,8 +31,6 @@ typedef struct
 	uint32_t tick_frequency_hz;
 	uint8_t duty_cycle_percentage;
 	uint8_t initial_tempo;
-	tap_tempo_on_new_tempo_t* on_new_tempo;
-	void* on_new_tempo_ctx;
 } tap_tempo_cfg_t;
 
 typedef struct
@@ -39,7 +38,7 @@ typedef struct
 	uint32_t reset_interval_ticks;
 	uint8_t duty_cycle_percentage;
 
-	timer_t indicator_timer;
+	timer_t phase_timer;
 	uint32_t current_tempo;
 	uint32_t high_duration_ticks;
 	uint32_t low_duration_ticks;
@@ -47,8 +46,6 @@ typedef struct
 	uint32_t remainder_accumulator;
 	uint32_t tick_frequency_hz;
 	bool period_phase;
-	tap_tempo_on_new_tempo_t* on_new_tempo;
-	void* on_new_tempo_ctx;
 
 	timer_t input_reset_timer;
 	get_ticks_t* get_ticks;
@@ -57,9 +54,10 @@ typedef struct
 	uint32_t interval_tick_sum;
 	uint32_t previous_tap_ticks;
 	bool has_previous_tap;
+	tap_tempo_display_t display;
 } tap_tempo_t;
 
-void TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg);
+bool TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg);
 void TapTempo_Start(tap_tempo_t* tap_tempo);
 void TapTempo_Update(tap_tempo_t* tap_tempo);
 void TapTempo_ButtonPress(void* ctx);

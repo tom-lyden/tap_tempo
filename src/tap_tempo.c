@@ -5,7 +5,7 @@
 #include <tap_tempo.h>
 #include <math_utils.h>
 #include <cqueue.h>
-#include <stddef.h>
+#include <tap_tempo_display.h>
 #include <tap_tempo_indicator.h>
 
 #define MIN_TO_SEC (60)
@@ -16,13 +16,14 @@ static inline uint32_t tempo_to_period_ticks(uint32_t tick_freq_hz, uint8_t temp
 static inline uint32_t tempo_to_tick_remainder(uint32_t tick_freq_hz, uint8_t tempo_bpm);
 static inline uint32_t period_ticks_to_tempo(uint32_t tick_freq_hz, uint32_t period_ticks);
 
-void TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg)
+bool TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg)
 {
 	TapTempo_IndicatorInit();
 	
+	if (!TapTempo_DisplayInit(&tap_tempo->display))
+		return false;
+	
 	tap_tempo->get_ticks = cfg->get_ticks;
-	tap_tempo->on_new_tempo = cfg->on_new_tempo;
-	tap_tempo->on_new_tempo_ctx = cfg->on_new_tempo_ctx;
 
 	tap_tempo->interval_tick_sum = 0;
 	tap_tempo->previous_tap_ticks = 0;
@@ -40,8 +41,10 @@ void TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg)
 
 	set_durations(tap_tempo, cfg->initial_tempo);
 
-	Timer_Init(&tap_tempo->indicator_timer, cfg->get_ticks);
+	Timer_Init(&tap_tempo->phase_timer, cfg->get_ticks);
 	Timer_Init(&tap_tempo->input_reset_timer, cfg->get_ticks);
+	
+	return true;
 }
 
 void TapTempo_Start(tap_tempo_t* tap_tempo)
@@ -62,12 +65,14 @@ void TapTempo_Update(tap_tempo_t* tap_tempo)
 		Timer_Stop(&tap_tempo->input_reset_timer);
 	}
 
-	if (Timer_GetState(&tap_tempo->indicator_timer) == TIMER_EXPIRED)
+	if (Timer_GetState(&tap_tempo->phase_timer) == TIMER_EXPIRED)
 	{
 		tap_tempo->period_phase = !tap_tempo->period_phase;
 
 		start_phase(tap_tempo);
 	}
+	
+	TapTempo_DisplayUpdate(&tap_tempo->display);
 }
 
 void TapTempo_ButtonPress(void* ctx)
@@ -131,10 +136,7 @@ static void set_durations(tap_tempo_t* tap_tempo, uint32_t tempo)
 	tap_tempo->high_duration_ticks = PERCENTAGE(period_ticks, tap_tempo->duty_cycle_percentage);
 	tap_tempo->low_duration_ticks = period_ticks - tap_tempo->high_duration_ticks;
 	
-	if (tap_tempo->on_new_tempo != NULL)
-	{
-		tap_tempo->on_new_tempo(tap_tempo->on_new_tempo_ctx, tap_tempo->current_tempo);
-	}
+	TapTempo_DisplaySet(&tap_tempo->display, tap_tempo->current_tempo);
 }
 
 static void start_phase(tap_tempo_t* tap_tempo)
@@ -154,7 +156,7 @@ static void start_phase(tap_tempo_t* tap_tempo)
 		duration_ticks++;
 	}
 
-	Timer_Start(&tap_tempo->indicator_timer, duration_ticks);
+	Timer_Start(&tap_tempo->phase_timer, duration_ticks);
 }
 
 static inline uint32_t tempo_to_period_ticks(uint32_t tick_freq_hz, uint8_t tempo_bpm)
