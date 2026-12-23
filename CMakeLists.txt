@@ -16,6 +16,7 @@ target_sources(tap_tempo
         src/tap_tempo.c
         src/tap_tempo_indicator.c
         src/tap_tempo_display.c
+        src/tap_tempo_input.c
 )
 
 include(FetchContent)

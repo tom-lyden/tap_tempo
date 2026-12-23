@@ -11,4 +11,6 @@
 
 #define PERCENTAGE(val, percent) ((val) * (percent) / 100)
 
+#define MIN_TO_SEC (60)
+
 #endif // MATH_UTILS_H
