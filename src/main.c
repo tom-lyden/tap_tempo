@@ -12,7 +12,6 @@
 #define DEBOUNCE_TICKS (((TICK_FREQUENCY_HZ) * (DEBOUNCE_MSEC)) / 1000)
 #define TEMPO_STR_BUF_LEN (4)
 
-static void set_led_gpio(tap_tempo_indicator_state_t tap_tempo_indicator_state);
 static void set_display(void* ctx, uint8_t new_tempo);
 static void set_pixel(void* ctx, uint8_t x, uint8_t y, bool value);
 static void uitoa(uint32_t value, char* str);
@@ -24,23 +23,6 @@ int main(void)
 	{
 		while (1);
 	}
-
-	gpio_cfg_t gpio_output_init =
-	{
-		.mode = GPIO_MODE_OUTPUT,
-	};
-
-	GPIO_Init(LED_GPIO_PORT, LED_PIN, &gpio_output_init);
-
-	gpio_cfg_t gpio_input_init =
-	{
-		.mode = GPIO_MODE_INPUT,
-		.pupd = GPIO_PUPD_PULLDOWN,
-	};
-
-	GPIO_Write(LED_GPIO_PORT, LED_PIN, GPIO_STATE_LOW);
-
-	GPIO_Init(BUTTON_GPIO_PORT, BUTTON_PIN, &gpio_input_init);
 	
 	i2c_cfg_t i2c_cfg =
 	{
@@ -64,7 +46,6 @@ int main(void)
 	{
 		.get_ticks             = Ticks_GetTick,
 		.tick_frequency_hz     = TICK_FREQUENCY_HZ,
-		.set_indicator         = set_led_gpio,
 		.on_new_tempo		   = set_display, 
 		.on_new_tempo_ctx	   = &ssd1306,
 		.duty_cycle_percentage = TAP_TEMPO_DEFAULT_DUTY_CYCLE,
@@ -102,12 +83,6 @@ int main(void)
 	}
 
 	return 0;
-}
-
-static void set_led_gpio(tap_tempo_indicator_state_t state)
-{
-	gpio_state_t led_state = state == TAP_TEMPO_INDICATOR_STATE_HIGH ? GPIO_STATE_HIGH : GPIO_STATE_LOW;
-	GPIO_Write(LED_GPIO_PORT, LED_PIN, led_state);
 }
 
 static void set_display(void* ctx, uint8_t new_tempo)

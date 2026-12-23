@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <timer.h>
 #include <stdbool.h>
+#include <tap_tempo_indicator.h>
 
 #define TAP_TEMPO_MIN_BPM (20)
 #define TAP_TEMPO_MAX_BPM (240)
@@ -21,20 +22,12 @@
 #define TAP_TEMPO_INTERVAL_BUFFER_CAPACITY (2)
 #define TAP_TEMPO_MIN_INTERVALS_FOR_TEMPO (2)
 
-typedef enum
-{
-	TAP_TEMPO_INDICATOR_STATE_LOW  = 0,
-	TAP_TEMPO_INDICATOR_STATE_HIGH = 1,
-} tap_tempo_indicator_state_t;
-
-typedef void tap_tempo_set_indicator_t(tap_tempo_indicator_state_t);
 typedef void tap_tempo_on_new_tempo_t(void* ctx, uint8_t new_tempo);
 
 typedef struct
 {
 	get_ticks_t* get_ticks;
 	uint32_t tick_frequency_hz;
-	tap_tempo_set_indicator_t* set_indicator;
 	uint8_t duty_cycle_percentage;
 	uint8_t initial_tempo;
 	tap_tempo_on_new_tempo_t* on_new_tempo;
@@ -47,14 +40,13 @@ typedef struct
 	uint8_t duty_cycle_percentage;
 
 	timer_t indicator_timer;
-	tap_tempo_set_indicator_t* set_indicator;
 	uint32_t current_tempo;
 	uint32_t high_duration_ticks;
 	uint32_t low_duration_ticks;
 	uint32_t tick_remainder;
 	uint32_t remainder_accumulator;
 	uint32_t tick_frequency_hz;
-	tap_tempo_indicator_state_t indicator_state;
+	bool period_phase;
 	tap_tempo_on_new_tempo_t* on_new_tempo;
 	void* on_new_tempo_ctx;
 

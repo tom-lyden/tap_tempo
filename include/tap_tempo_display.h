@@ -1,0 +1,8 @@
+﻿//
+// Created by tomly on 23/12/2026.
+//
+
+#ifndef TAP_TEMPO_TAP_TEMPO_DISPLAY_H
+#define TAP_TEMPO_TAP_TEMPO_DISPLAY_H
+
+#endif // TAP_TEMPO_TAP_TEMPO_DISPLAY_H

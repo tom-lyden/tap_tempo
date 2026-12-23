@@ -14,6 +14,7 @@ target_sources(tap_tempo
         utils/src/cqueue.c
         utils/src/text_renderer.c
         src/tap_tempo.c
+        src/tap_tempo_indicator.c
 )
 
 include(FetchContent)
