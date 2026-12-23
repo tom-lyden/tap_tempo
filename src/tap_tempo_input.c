@@ -42,6 +42,13 @@ bool TapTempo_InputInit(tap_tempo_input_t* input, tap_tempo_input_cfg_t* cfg)
 	
 	Timer_Init(&input->input_reset_timer, cfg->get_ticks);
 
+	gpio_cfg_t gpio_output_init =
+	{
+		.mode = GPIO_MODE_OUTPUT,
+	};
+	
+	GPIO_Init(LED_GPIO_PORT, LED_PIN, &gpio_output_init);
+	
 	return Button_Init(&input->button, &button_cfg);
 }
 
@@ -63,6 +70,8 @@ void TapTempo_InputUpdate(tap_tempo_input_t* input)
 void input_button_press(void* ctx)
 {
 	tap_tempo_input_t* input = (tap_tempo_input_t*)ctx;
+	
+	GPIO_Write(LED_GPIO_PORT, LED_PIN, GPIO_STATE_HIGH);
 	
 	Timer_Stop(&input->input_reset_timer);
 
@@ -105,6 +114,8 @@ void input_button_press(void* ctx)
 void input_button_release(void* ctx)
 {
 	tap_tempo_input_t* input = (tap_tempo_input_t*)ctx;
+	
+	GPIO_Write(LED_GPIO_PORT, LED_PIN, GPIO_STATE_LOW);
 	
 	Timer_Start(&input->input_reset_timer, input->reset_interval_ticks);
 }

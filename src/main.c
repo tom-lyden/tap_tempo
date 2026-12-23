@@ -21,7 +21,6 @@ int main(void)
 	};
 
 	TapTempo_Init(&tap_tempo, &tap_tempo_cfg);
-	TapTempo_Start(&tap_tempo);
 
 	while (1)
 	{

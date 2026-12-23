@@ -9,6 +9,7 @@
 #include <timer.h>
 #include <stdbool.h>
 #include <tap_tempo_display.h>
+#include <tap_tempo_indicator.h>
 #include <tap_tempo_input.h>
 
 #define TAP_TEMPO_MIN_BPM (20)
@@ -31,19 +32,9 @@ typedef struct
 
 typedef struct
 {
-	uint8_t duty_cycle_percentage;
-	uint32_t tick_frequency_hz;
-
-	timer_t phase_timer;
-	uint32_t current_tempo;
-	uint32_t high_duration_ticks;
-	uint32_t low_duration_ticks;
-	uint32_t tick_remainder;
-	uint32_t remainder_accumulator;
-	bool period_phase;
-
 	tap_tempo_display_t display;
 	tap_tempo_input_t input;
+	tap_tempo_indicator_t indicator;
 } tap_tempo_t;
 
 bool TapTempo_Init(tap_tempo_t* tap_tempo, const tap_tempo_cfg_t* cfg);
