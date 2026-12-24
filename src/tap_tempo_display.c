@@ -7,12 +7,14 @@
 #include <board_definition.h>
 #include <text_renderer.h>
 #include <string.h>
+#include <i2c.h>
 
 #define TEMPO_STR_BUF_LEN (6)
 #define DISPLAY_TEXT_SCALE (3)
 #define DISPLAY_TEXT_POS_X (SSD1306_NUM_COLUMNS / 2)
 #define DISPLAY_TEXT_POS_Y (SSD1306_NUM_ROWS / 2)
 #define DISPLAY_TEXT_ALIGNMENT (TEXT_ALIGNMENT_MIDDLE_CENTER)
+#define SSD1306_PAGE_REQUEST_TIMEOUT_TICKS (10)
 
 static void set_pixel(void* ctx, uint8_t x, uint8_t y, bool value);
 static void uint_to_str(uint32_t value, char* str);
@@ -25,7 +27,8 @@ bool TapTempo_DisplayInit(tap_tempo_display_t* display)
 		.sda_pin = SSD1306_I2C_SDA_PIN,
 		.scl_pin = SSD1306_I2C_SCL_PIN,
 		.clk_freq_hz = CLK_MODE_FAST_FREQ_HZ,
-		.clk_mode = I2C_CLK_MODE_FAST_DC_2
+		.clk_mode = I2C_CLK_MODE_FAST_DC_2,
+		.timeout_ticks = SSD1306_PAGE_REQUEST_TIMEOUT_TICKS
 	};
 	
 	I2C_Init(&i2c_cfg);

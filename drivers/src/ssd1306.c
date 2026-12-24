@@ -22,6 +22,17 @@ static const uint8_t init_cmd_buffer[] =
 	SSD1306_CMD_SET_DISPLAY(true)
 };
 
+static const i2c_req_t init_req =
+{
+	.device_address = 
+	{
+		.type = I2C_DEVICE_ADDRESS_7BIT,
+		.address = SSD1306_TARGET_ADDRESS
+	},
+	.data_buffer = init_cmd_buffer,
+	.data_length = sizeof(init_cmd_buffer),
+};
+
 static const uint8_t page_header[SSD1306_DATA_HEADER_LENGTH] = 
 {
 	SSD1306_CMD_CONTINUATION, 
@@ -31,18 +42,6 @@ static const uint8_t page_header[SSD1306_DATA_HEADER_LENGTH] =
 	SSD1306_CMD_CONTINUATION, 
 	SSD1306_CMD_SET_HIGHER_COL_START(0), 
 	SSD1306_DATA_SELECTION
-};
-
-// TODO what if there are several such screens initialized in succession?
-static i2c_req_t init_device_i2c_req =
-{
-	.device_address = 
-	{
-		.type = I2C_DEVICE_ADDRESS_7BIT,
-		.address = SSD1306_TARGET_ADDRESS
-	},
-	.data_buffer = init_cmd_buffer,
-	.data_length = sizeof(init_cmd_buffer),
 };
 
 static bool is_transmission_done(const ssd1306_buffer_t* buffer);
@@ -55,6 +54,8 @@ bool SSD1306_Init(ssd1306_t* ctrl, i2c_bus_t bus)
 {
 	ctrl->bus = bus;
 	ctrl->current_buffer = 0;
+	
+	ctrl->init_req = init_req;
 	
 	for (uint8_t i = 0; i < SSD1306_NUM_BUFFERS; i++)
 	{
@@ -81,7 +82,7 @@ bool SSD1306_Init(ssd1306_t* ctrl, i2c_bus_t bus)
 		}
 	}
 	
-	if (!I2C_Write(bus, &init_device_i2c_req))
+	if (!I2C_Write(bus, &ctrl->init_req))
 		return false;
 	
 	SSD1306_SetAllPixels(ctrl, false);
@@ -149,6 +150,8 @@ void SSD1306_Draw(ssd1306_t* ctrl)
 
 void SSD1306_Update(ssd1306_t* ctrl)
 {
+	bool needs_reinit = false;
+	
 	ssd1306_buffer_t* buffer = &ctrl->buffers[ctrl->current_buffer];
 	ssd1306_buffer_t* other_buffer = &ctrl->buffers[ctrl->current_buffer ^ 1];
 	ssd1306_buffer_t* trx_buffer = buffer;
@@ -156,7 +159,9 @@ void SSD1306_Update(ssd1306_t* ctrl)
 	
 	if (is_transmission_done(other_buffer))
 	{
-		if (is_any_page_transmission_failed(other_buffer) && buffer->state == SSD1306_BUFFER_STATE_DRAWING)
+		needs_reinit = ctrl->init_req.state == I2C_BUS_REQ_ERROR || is_any_page_transmission_failed(other_buffer);
+		
+		if (needs_reinit && buffer->state == SSD1306_BUFFER_STATE_DRAWING)
 		{
 			// Retransmit failures on the same buffer if no frame pending
 			trx_buffer = other_buffer;
@@ -169,19 +174,19 @@ void SSD1306_Update(ssd1306_t* ctrl)
 		for (uint8_t page = 0; page < SSD1306_NUM_PAGES; page++)
 		{
 			draw_buffer->pages[page].is_dirty = false;
-				
-			bool is_page_trx_failed = other_buffer->pages[page].i2c_req.state == I2C_BUS_REQ_ERROR;
 			
-			if (trx_buffer == other_buffer)
-				trx_buffer->pages[page].is_dirty = is_page_trx_failed; // Only transmit failures on retry
-			else
-				trx_buffer->pages[page].is_dirty |= is_page_trx_failed; // Transmit previous failures and dirty pages 
+			if (needs_reinit)
+				trx_buffer->pages[page].is_dirty = true;
 		}
 	}
 	
 	if (!is_any_buffer_transmitting(ctrl) && trx_buffer->state == SSD1306_BUFFER_STATE_PENDING)
 	{
 		trx_buffer->state = SSD1306_BUFFER_STATE_TRANSMITTING;
+		
+		if (needs_reinit)
+			I2C_Write(ctrl->bus, &ctrl->init_req);
+		
 		write_i2c_reqs(trx_buffer, ctrl->bus);
 		
 		// Retrying a buffer transmission must leave the current drawing target unchanged

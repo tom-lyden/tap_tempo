@@ -50,7 +50,7 @@ A 1 kHz SysTick counter supplies software timers for button debounce, LED timing
 
 The OLED driver uses two framebuffers and submits dirty pages through the HAL’s queued, interrupt-driven I2C interface. The text renderer writes pixels through a callback, keeping font rendering separate from the display driver.
 
-Hardware access is provided by the separately developed [STM32F401RE HAL](https://github.com/tom-lyden/f401_re_hal), fetched by CMake at version `v0.1.2`.
+Hardware access is provided by the separately developed [STM32F401RE HAL](https://github.com/tom-lyden/f401_re_hal), fetched by CMake at version `v0.1.3`.
 
 ### Project layout
 

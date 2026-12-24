@@ -46,6 +46,7 @@ typedef struct
 typedef struct
 {
 	ssd1306_buffer_t buffers[SSD1306_NUM_BUFFERS];
+	i2c_req_t init_req;
 	uint8_t current_buffer;
 	i2c_bus_t bus;
 } ssd1306_t;
